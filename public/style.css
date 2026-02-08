@@ -1,0 +1,81 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #000;
+  overflow: hidden;
+}
+
+#game {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+}
+
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  font-family: system-ui, Segoe UI, Arial, sans-serif;
+  color: #eaeaea;
+}
+
+#topLeft {
+  position: fixed;
+  left: 16px;
+  top: 14px;
+  font-size: 14px;
+  background: rgba(0,0,0,0.35);
+  padding: 8px 10px;
+  border-radius: 10px;
+}
+
+#topRight {
+  position: fixed;
+  right: 16px;
+  top: 14px;
+  font-size: 14px;
+  background: rgba(0,0,0,0.35);
+  padding: 8px 10px;
+  border-radius: 10px;
+  text-align: right;
+}
+
+#bottomRight {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  gap: 10px;
+  pointer-events: auto; /* buttons clickable */
+}
+
+button {
+  background: rgba(20, 30, 50, 0.85);
+  border: 1px solid rgba(150, 180, 255, 0.35);
+  color: #eaeaea;
+  padding: 10px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+#centerText {
+  position: fixed;
+  left: 50%;
+  top: 45%;
+  transform: translate(-50%, -50%);
+  font-size: 96px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  text-shadow: 0 8px 28px rgba(0,0,0,0.8);
+}
+
+.hidden { display: none; }

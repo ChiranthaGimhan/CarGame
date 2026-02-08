@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>2D 4-Lane Multiplayer Racer</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="style.css?v=1" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <div id="topLeft">
+      <div id="playerCount">Players: 0/4</div>
+    </div>
+
+    <div id="topRight">
+      <div id="speedGear">Gear: - | Speed: -</div>
+      <div id="distanceHud">Distance: - km</div>
+    </div>
+
+    <div id="bottomRight">
+      <button id="copyLinkBtn">Copy Invite Link</button>
+      <button id="readyBtn">Ready</button>
+      <button id="startBtn" disabled>Start</button>
+    </div>
+
+    <div id="centerText" class="hidden"></div>
+  </div>
+
+  <script src="client.js?v=1"></script>
+</body>
+</html>
