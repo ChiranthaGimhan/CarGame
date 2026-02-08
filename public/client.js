@@ -1,9 +1,3 @@
-// =======================
-// public/client.js
-// FULL UPDATED
-// - obstacle images obstacle1/obstacle2
-// - play again button support (backToLobby)
-// =======================
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 
@@ -12,7 +6,24 @@ const speedGearEl = document.getElementById("speedGear");
 const distanceEl = document.getElementById("distanceHud");
 const readyBtn = document.getElementById("readyBtn");
 const startBtn = document.getElementById("startBtn");
+const copyLinkBtn = document.getElementById("copyLinkBtn");
 const centerText = document.getElementById("centerText");
+
+// Mobile buttons
+const btnLeft = document.getElementById("btnLeft");
+const btnRight = document.getElementById("btnRight");
+const btnBrake = document.getElementById("btnBrake");
+const btnGearUp = document.getElementById("btnGearUp");
+const btnGearDown = document.getElementById("btnGearDown");
+
+// =======================
+// Fix mobile 100vh
+// =======================
+function updateVh() {
+  document.documentElement.style.setProperty("--vh", `${window.innerHeight * 0.01}px`);
+}
+window.addEventListener("resize", updateVh);
+updateVh();
 
 // =======================
 // Load images
@@ -40,11 +51,9 @@ const tires = {
   fallback: loadImg("assets/tire.png")
 };
 
-// ✅ lane.png as whole background (ONE ROW, repeat columns only)
 const laneBgImg = loadImg("assets/lane.png");
 const laneBgScroll = 0.35;
 
-// ✅ obstacle sprites
 const obstacleImgs = {
   obstacle1: loadImg("assets/obstacle1.png"),
   obstacle2: loadImg("assets/obstacle2.png"),
@@ -89,7 +98,7 @@ function resetCurrentCarConfig(carKey) {
 }
 
 // =======================
-// Canvas resize
+// Canvas resize (pixel ratio safe)
 // =======================
 function resize() {
   canvas.width = Math.floor(window.innerWidth * devicePixelRatio);
@@ -104,6 +113,7 @@ resize();
 // =======================
 const protocol = location.protocol === "https:" ? "wss" : "ws";
 const ws = new WebSocket(`${protocol}://${location.host}`);
+ws.binaryType = "arraybuffer";
 
 let myId = null;
 let state = null;
@@ -112,9 +122,17 @@ function wsSend(obj) {
   if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
 }
 
-ws.addEventListener("message", (ev) => {
+function dataToText(data) {
+  if (typeof data === "string") return Promise.resolve(data);
+  if (data instanceof ArrayBuffer) return Promise.resolve(new TextDecoder().decode(data));
+  if (data instanceof Blob) return data.text();
+  return Promise.resolve(String(data));
+}
+
+ws.addEventListener("message", async (ev) => {
+  const raw = await dataToText(ev.data);
   let msg;
-  try { msg = JSON.parse(ev.data); } catch { return; }
+  try { msg = JSON.parse(raw); } catch { return; }
 
   if (msg.type === "full") {
     alert(msg.message || "Server full");
@@ -129,9 +147,6 @@ ws.addEventListener("message", (ev) => {
     updateHUD();
   }
 });
-
-ws.addEventListener("close", () => console.log("WebSocket closed"));
-ws.addEventListener("error", (e) => console.log("WebSocket error", e));
 
 function myPlayer() {
   if (!state || !myId) return null;
@@ -164,22 +179,7 @@ function updateHUD() {
     readyBtn.textContent = "Ready";
   }
 
-  // ✅ enable/label buttons depending on phase
-  if (state.phase === "lobby") {
-    readyBtn.disabled = false;
-    startBtn.textContent = "Start";
-    startBtn.disabled = !(isHost() && allReady());
-  } else if (state.phase === "finished") {
-    // host can reset lobby so everyone can play again
-    readyBtn.disabled = true;
-    startBtn.textContent = isHost() ? "Play Again" : "Waiting Host";
-    startBtn.disabled = !isHost();
-  } else {
-    // countdown / race
-    readyBtn.disabled = true;
-    startBtn.textContent = "Start";
-    startBtn.disabled = true;
-  }
+  startBtn.disabled = !(isHost() && state.phase === "lobby" && allReady());
 
   if (state.phase === "countdown") {
     centerText.classList.remove("hidden");
@@ -194,15 +194,24 @@ function updateHUD() {
 }
 
 readyBtn.addEventListener("click", () => wsSend({ type: "toggleReady" }));
+startBtn.addEventListener("click", () => wsSend({ type: "startRace" }));
 
-startBtn.addEventListener("click", () => {
-  if (!state) return;
-  if (state.phase === "finished") {
-    wsSend({ type: "backToLobby" });
-  } else {
-    wsSend({ type: "startRace" });
+async function copyInviteLink() {
+  const link = window.location.href;
+  try {
+    await navigator.clipboard.writeText(link);
+    centerText.classList.remove("hidden");
+    centerText.textContent = "LINK COPIED";
+    setTimeout(() => {
+      if (state && (state.phase === "countdown" || state.phase === "finished")) return;
+      centerText.classList.add("hidden");
+      centerText.textContent = "";
+    }, 900);
+  } catch {
+    window.prompt("Copy this link:", link);
   }
-});
+}
+copyLinkBtn.addEventListener("click", copyInviteLink);
 
 // =======================
 // Input
@@ -215,6 +224,7 @@ const keys = {
 let editMode = false;
 let editSelectedWheel = "rear";
 
+// ---- Desktop keyboard ----
 window.addEventListener("keydown", (e) => {
   if (e.repeat) return;
   const k = e.key;
@@ -230,7 +240,10 @@ window.addEventListener("keydown", (e) => {
     if (k === "1") editSelectedWheel = "rear";
     if (k === "2") editSelectedWheel = "front";
 
-    if (k === "r" || k === "R") { resetCurrentCarConfig(carKey); return; }
+    if (k === "r" || k === "R") {
+      resetCurrentCarConfig(carKey);
+      return;
+    }
 
     if (k === "ArrowLeft") {
       if (editSelectedWheel === "rear") cfg.rearX -= step;
@@ -277,6 +290,67 @@ window.addEventListener("keyup", (e) => {
   if (k === "ArrowDown" || k === "s" || k === "S") keys.laneDown = false;
 });
 
+// ---- Mobile buttons (hold) ----
+function bindHoldButton(btn, onDown, onUp) {
+  if (!btn) return;
+  btn.addEventListener("pointerdown", (e) => { e.preventDefault(); btn.setPointerCapture(e.pointerId); onDown(); });
+  btn.addEventListener("pointerup", (e) => { e.preventDefault(); onUp(); });
+  btn.addEventListener("pointercancel", (e) => { e.preventDefault(); onUp(); });
+  btn.addEventListener("pointerleave", (e) => { /* ignore */ });
+}
+
+bindHoldButton(btnLeft, () => { keys.left = true; }, () => { keys.left = false; });
+bindHoldButton(btnRight, () => { keys.right = true; }, () => { keys.right = false; });
+bindHoldButton(btnBrake, () => { keys.brake = true; }, () => { keys.brake = false; });
+
+// Gear tap buttons
+if (btnGearUp) btnGearUp.addEventListener("click", () => wsSend({ type: "gearUp" }));
+if (btnGearDown) btnGearDown.addEventListener("click", () => wsSend({ type: "gearDown" }));
+
+// ---- Swipe up/down to change lanes ----
+let touchStartX = 0, touchStartY = 0, touchStartT = 0;
+
+function onTouchStart(x, y) {
+  touchStartX = x;
+  touchStartY = y;
+  touchStartT = performance.now();
+}
+
+function onTouchEnd(x, y) {
+  const dx = x - touchStartX;
+  const dy = y - touchStartY;
+  const dt = performance.now() - touchStartT;
+
+  // ignore long drags
+  if (dt > 700) return;
+
+  // detect vertical swipe
+  if (Math.abs(dy) > 40 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+    if (dy < 0) pulseLaneUp();
+    else pulseLaneDown();
+  }
+}
+
+function pulseLaneUp() {
+  keys.laneUp = true;
+  setTimeout(() => (keys.laneUp = false), 80);
+}
+function pulseLaneDown() {
+  keys.laneDown = true;
+  setTimeout(() => (keys.laneDown = false), 80);
+}
+
+// Use pointer events so it works for both touch + mouse
+canvas.addEventListener("pointerdown", (e) => {
+  if (editMode) return;
+  onTouchStart(e.clientX, e.clientY);
+}, { passive: false });
+
+canvas.addEventListener("pointerup", (e) => {
+  if (editMode) return;
+  onTouchEnd(e.clientX, e.clientY);
+}, { passive: false });
+
 // send input frequently
 setInterval(() => {
   const throttle = (keys.right ? 1 : 0) + (keys.left ? -1 : 0);
@@ -311,7 +385,6 @@ function drawRotatedImage(img, cx, cy, w, h, angleRad) {
   ctx.restore();
 }
 
-// background lane.png (one row, repeat columns only)
 function drawTiledBackgroundOneRow(img, w, h, camX) {
   if (!img || !img.complete || img.naturalWidth === 0) return;
 
@@ -326,7 +399,7 @@ function drawTiledBackgroundOneRow(img, w, h, camX) {
   }
 }
 
-// wheel rotation
+// wheel rotation (distance-based)
 const wheelAngle = new Map();
 const wheelRadiusForSpin = 10;
 
@@ -338,11 +411,6 @@ function updateWheelAngles(dt) {
     const prev = wheelAngle.get(p.id) || 0;
     const rot = (p.vx * dt) / Math.max(1, wheelRadiusForSpin);
     wheelAngle.set(p.id, prev + rot);
-  }
-
-  const ids = new Set(state.players.map(p => p.id));
-  for (const k of wheelAngle.keys()) {
-    if (!ids.has(k)) wheelAngle.delete(k);
   }
 }
 
@@ -364,7 +432,6 @@ function draw() {
   if (!state) {
     ctx.fillStyle = "#0b0f18";
     ctx.fillRect(0, 0, w, h);
-
     ctx.fillStyle = "#fff";
     ctx.font = "18px system-ui";
     ctx.fillText("Connecting...", 20, 30);
@@ -379,7 +446,7 @@ function draw() {
   if (me) camX = me.x - w * 0.35;
   camX = clamp(camX, 0, Math.max(0, state.trackLen - w + 300));
 
-  // background
+  // ✅ lane.png tiled background
   drawTiledBackgroundOneRow(laneBgImg, w, h, camX);
   ctx.fillStyle = "rgba(0,0,0,0.20)";
   ctx.fillRect(0, 0, w, h);
@@ -389,7 +456,7 @@ function draw() {
     const y = laneY(i, state.lanes, h);
     const bandTop = y - (h - 140) / state.lanes / 2;
 
-    ctx.strokeStyle = "rgba(255,255,255,0.12)";
+    ctx.strokeStyle = "rgba(255,255,255,0.10)";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(0, bandTop);
@@ -406,21 +473,20 @@ function draw() {
   ctx.fillStyle = "rgba(255,221,77,0.95)";
   ctx.fillRect(finishX, 0, 10, h);
 
-  // obstacles (✅ draw image if exists)
+  // obstacles (with sprites)
   for (const ob of (state.obstacles || [])) {
     const x = ob.x - camX;
     if (x < -200 || x > w + 200) continue;
 
     const y = laneY(ob.lane, state.lanes, h);
-
     const spr = ob.sprite && obstacleImgs[ob.sprite] ? obstacleImgs[ob.sprite] : null;
+
     if (spr && spr.complete && spr.naturalWidth > 0) {
       ctx.drawImage(spr, x, y - ob.h / 2, ob.w, ob.h);
     } else {
       ctx.fillStyle = "#7b5b2b";
       ctx.fillRect(x, y - ob.h / 2, ob.w, ob.h);
       ctx.strokeStyle = "rgba(255,255,255,0.22)";
-      ctx.lineWidth = 2;
       ctx.strokeRect(x, y - ob.h / 2, ob.w, ob.h);
     }
   }
@@ -442,10 +508,8 @@ function draw() {
       ctx.fillStyle = "#ff4d4d";
       ctx.fillRect(carX, carY - state.carH / 2, state.carW, state.carH);
     }
-
     ctx.globalAlpha = 1.0;
 
-    // tires top layer
     let tireImg = tires[p.skin];
     if (!tireImg || tireImg.naturalWidth === 0) tireImg = tires.fallback;
 
@@ -461,12 +525,10 @@ function draw() {
       drawRotatedImage(tireImg, frontCx, tireCy, cfg.tireSize, cfg.tireSize, ang);
     }
 
-    // labels
     ctx.fillStyle = "#eaeaea";
     ctx.font = "14px system-ui";
     ctx.fillText(p.name + (p.isHost ? " [H]" : ""), carX, carY - state.carH / 2 - 10);
 
-    // edit overlay (only for me)
     if (editMode && me && p.id === me.id) {
       drawEditOverlay(p.skin, carX, carY);
     }

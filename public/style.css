@@ -3,15 +3,26 @@ html, body {
   padding: 0;
   background: #000;
   overflow: hidden;
+
+  overscroll-behavior: none;
+
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+
+  touch-action: none;
 }
+
+:root { --vh: 1vh; }
 
 #game {
   position: fixed;
   left: 0;
   top: 0;
   width: 100vw;
-  height: 100vh;
+  height: calc(var(--vh) * 100);
   display: block;
+  touch-action: none;
 }
 
 #hud {
@@ -22,44 +33,39 @@ html, body {
   color: #eaeaea;
 }
 
-#topLeft {
+#topLeft, #topRight {
   position: fixed;
-  left: 16px;
-  top: 14px;
+  top: 12px;
   font-size: 14px;
   background: rgba(0,0,0,0.35);
   padding: 8px 10px;
   border-radius: 10px;
+  max-width: 65vw;
 }
 
-#topRight {
-  position: fixed;
-  right: 16px;
-  top: 14px;
-  font-size: 14px;
-  background: rgba(0,0,0,0.35);
-  padding: 8px 10px;
-  border-radius: 10px;
-  text-align: right;
-}
+#topLeft { left: 12px; }
+#topRight { right: 12px; text-align: right; }
 
 #bottomRight {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
+  right: 12px;
+  bottom: 12px;
   display: flex;
   gap: 10px;
-  pointer-events: auto; /* buttons clickable */
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  pointer-events: auto;
 }
 
 button {
   background: rgba(20, 30, 50, 0.85);
   border: 1px solid rgba(150, 180, 255, 0.35);
   color: #eaeaea;
-  padding: 10px 14px;
+  padding: 12px 16px;
   border-radius: 12px;
   cursor: pointer;
-  font-size: 14px;
+  font-size: 15px;
+  min-height: 44px;
 }
 
 button:disabled {
@@ -72,10 +78,52 @@ button:disabled {
   left: 50%;
   top: 45%;
   transform: translate(-50%, -50%);
-  font-size: 96px;
+  font-size: 72px;
   font-weight: 800;
   letter-spacing: 2px;
   text-shadow: 0 8px 28px rgba(0,0,0,0.8);
 }
 
 .hidden { display: none; }
+
+/* =========================
+   Mobile controls
+   ========================= */
+#mobileControls {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  display: none;              /* shown only on small screens */
+  gap: 10px;
+  flex-direction: column;
+  pointer-events: auto;
+}
+
+#mobileControls .mcRow {
+  display: flex;
+  gap: 10px;
+}
+
+#mobileControls .mcBtn {
+  min-width: 80px;
+  font-weight: 700;
+}
+
+#mobileControls .mcBtnWide {
+  min-width: 140px;
+}
+
+#mobileControls .mcHint {
+  font-size: 12px;
+  opacity: 0.85;
+  background: rgba(0,0,0,0.30);
+  padding: 6px 8px;
+  border-radius: 10px;
+  width: fit-content;
+}
+
+/* show mobile controls on small screens */
+@media (max-width: 820px) {
+  #mobileControls { display: flex; }
+  #centerText { font-size: 56px; }
+}

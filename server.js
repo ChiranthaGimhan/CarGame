@@ -612,3 +612,7 @@ setInterval(() => {
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`Server running on port ${PORT}`);
 });
+
+//git add .
+//git commit -m "your message"
+//git push

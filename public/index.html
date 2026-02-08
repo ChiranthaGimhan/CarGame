@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <title>2D 4-Lane Multiplayer Racer</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="stylesheet" href="style.css?v=1" />
+  <link rel="stylesheet" href="style.css?v=2" />
 </head>
 <body>
   <canvas id="game"></canvas>
@@ -19,6 +19,20 @@
       <div id="distanceHud">Distance: - km</div>
     </div>
 
+    <!-- ✅ Mobile controls (shows on small screens) -->
+    <div id="mobileControls">
+      <div class="mcRow">
+        <button id="btnLeft" class="mcBtn">◀</button>
+        <button id="btnRight" class="mcBtn">▶</button>
+        <button id="btnBrake" class="mcBtn mcBtnWide">BRAKE</button>
+      </div>
+      <div class="mcRow">
+        <button id="btnGearDown" class="mcBtn">GEAR -</button>
+        <button id="btnGearUp" class="mcBtn">GEAR +</button>
+      </div>
+      <div class="mcHint">Swipe ↑ / ↓ to change lanes</div>
+    </div>
+
     <div id="bottomRight">
       <button id="copyLinkBtn">Copy Invite Link</button>
       <button id="readyBtn">Ready</button>
@@ -28,6 +42,6 @@
     <div id="centerText" class="hidden"></div>
   </div>
 
-  <script src="client.js?v=1"></script>
+  <script src="client.js?v=2"></script>
 </body>
 </html>
